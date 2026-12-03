@@ -1,0 +1,81 @@
+# The Python post-processing only keeps the findings in repositories whose nginx configuration turns on HTTP/2, HTTP/3,
+# a resolver with a variable proxy_pass server name or the mail proxy (see test_nginx2root.py)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  template:
+    spec:
+      containers:
+        - name: web
+          
+          image: nginx:1.27.0-alpine
+        - name: unprivileged
+          
+          image: "nginxinc/nginx-unprivileged:1.31.7"
+        - name: mirror
+          
+          image: docker.io/library/nginx:1.29@sha256:aaaabbbbccccdddd
+        - name: fixed
+          
+          image: nginx:1.30.8-alpine
+        - name: fixed-mainline
+          
+          image: nginx:1.31.10
+        - name: moving
+          
+          image: nginx:stable-alpine
+        - name: moving-minor
+          
+          image: nginx:1.31
+        - name: templated
+          
+          image: "nginx:{{ .Values.nginxVersion }}"
+        - name: other
+          
+          image: nginx/nginx-ingress:3.7.0
+          # image: nginx:1.27.0
+---
+# Docker Compose
+services:
+  proxy:
+    
+    image: nginx:1.26.3
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+  api:
+    
+    image: node:20.19.0
+---
+# Helm values
+image:
+  
+  repository: nginx
+  tag: "1.25.5-alpine"
+  pullPolicy: IfNotPresent
+sidecar:
+  image:
+    
+    tag: 1.28.0
+    repository: bitnami/nginx
+fixedImage:
+  
+  repository: nginx
+  tag: 1.30.7
+otherImage:
+  
+  repository: redis
+  tag: 1.27.0
+---
+# kustomization.yaml
+images:
+  
+  - name: nginx
+    newTag: 1.27.4
+  
+  - name: nginx
+    newTag: 1.31.9
+  
+  - name: my-app
+    newTag: 1.27.4
